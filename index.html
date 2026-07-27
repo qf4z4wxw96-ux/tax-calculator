@@ -111,7 +111,17 @@
 
   .footer { text-align: center; font-size: 11px; color: #9ca3af; margin-top: 24px; padding: 0 8px; }
 
-  /* Scroll hint for table */
+  /* Mode switch */
+  .mode-tabs { display: flex; background: #f3f4f6; border-radius: 8px; padding: 3px; margin-bottom: 16px; }
+  .mode-tab { flex: 1; padding: 8px 12px; border: none; background: transparent; border-radius: 6px; font-size: 13px; font-weight: 500; color: var(--text-secondary); cursor: pointer; transition: all 0.2s; }
+  .mode-tab.active { background: #fff; color: var(--text); font-weight: 600; box-shadow: var(--shadow); }
+  .mode-tab:active { transform: scale(0.97); }
+
+  .reverse-result { display: none; padding: 12px 14px; background: #f0fdf4; border-radius: 8px; border: 1px solid #bbf7d0; margin-top: 14px; }
+  .reverse-result.show { display: block; }
+  .reverse-result .rev-label { font-size: 12px; color: var(--text-secondary); }
+  .reverse-result .rev-value { font-size: 20px; font-weight: 700; color: var(--success); }
+  .reverse-result .rev-detail { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
   .table-scroll-hint { display: block; font-size: 10px; color: #9ca3af; text-align: center; margin-top: 4px; }
   @media (min-width: 640px) { .table-scroll-hint { display: none; } }
 
@@ -142,6 +152,13 @@
   <!-- 输入区 -->
   <div class="card">
     <div class="card-title"><span class="icon">📋</span> 员工薪酬信息</div>
+
+    <!-- 模式切换 -->
+    <div class="mode-tabs">
+      <button class="mode-tab active" onclick="switchMode('forward')" id="tabForward">📐 正算：已知薪酬算到手</button>
+      <button class="mode-tab" onclick="switchMode('reverse')" id="tabReverse">🔄 倒算：目标到手反推薪酬</button>
+    </div>
+
     <div class="form-grid">
       <div class="form-group">
         <label>税前月工资</label>
@@ -150,10 +167,19 @@
           <span class="unit">元/月</span>
         </div>
       </div>
-      <div class="form-group">
+      <!-- 正算模式：全年奖金总额 -->
+      <div class="form-group" id="bonusGroup">
         <label>全年奖金总额</label>
         <div class="input-unit">
           <input type="number" id="totalBonus" value="1000000" step="1000" min="0" inputmode="numeric">
+          <span class="unit">元/年</span>
+        </div>
+      </div>
+      <!-- 倒算模式：目标到手 -->
+      <div class="form-group" id="targetGroup" style="display:none;">
+        <label>目标全年税后到手</label>
+        <div class="input-unit">
+          <input type="number" id="targetNetIncome" value="500000" step="1000" min="0" inputmode="numeric">
           <span class="unit">元/年</span>
         </div>
       </div>
@@ -233,6 +259,13 @@
       <button class="preset-btn" onclick="setPreset('senior')">经理40k</button>
       <button class="preset-btn" onclick="setPreset('director')">总监60k</button>
       <button class="preset-btn" onclick="setPreset('executive')">高管90k</button>
+    </div>
+
+    <!-- 倒算结果提示 -->
+    <div class="reverse-result" id="reverseResult">
+      <div class="rev-label">🔄 倒算结果：要达到目标到手，需要发放</div>
+      <div class="rev-value" id="reverseBonusDisplay">—</div>
+      <div class="rev-detail" id="reverseDetail"></div>
     </div>
 
     <button class="btn btn-primary" onclick="calculate()">🔍 计算最优方案</button>
@@ -385,13 +418,117 @@ function autoCalcDeduction() {
 }
 
 // ==================== Main ====================
+let currentMode = 'forward';
+
+function switchMode(mode) {
+  currentMode = mode;
+  document.getElementById('tabForward').classList.toggle('active', mode === 'forward');
+  document.getElementById('tabReverse').classList.toggle('active', mode === 'reverse');
+  document.getElementById('bonusGroup').style.display = mode === 'forward' ? 'flex' : 'none';
+  document.getElementById('targetGroup').style.display = mode === 'reverse' ? 'flex' : 'none';
+  document.getElementById('reverseResult').classList.toggle('show', false);
+  // Clear previous results
+  document.getElementById('resultsArea').style.display = 'none';
+  document.getElementById('shareBar').style.display = 'none';
+  document.getElementById('alerts').innerHTML = '';
+  if (mode === 'reverse') {
+    document.getElementById('targetNetIncome').focus();
+  }
+}
+
+// Reverse: given target net income, find required bonus via binary search
+function reverseCalculate(monthlySalary, extraDeductionYear, otherDeduction, d, targetNet) {
+  const annualSalary = monthlySalary * 12;
+  const totalDeductions = 60000 + d.socialYear + d.housingYear + extraDeductionYear + otherDeduction;
+
+  // Net income from salary-only (no bonus)
+  const salaryOnlyTaxable = Math.max(0, annualSalary - totalDeductions);
+  const salaryOnlyTax = calcComprehensiveTax(salaryOnlyTaxable);
+  const salaryOnlyNet = annualSalary - salaryOnlyTax;
+
+  // Also account for social insurance deducted from salary
+  const socialDeductionsTotal = d.socialYear + d.housingYear;
+
+  if (targetNet <= salaryOnlyNet) {
+    return { bonus: 0, taxableIncome: salaryOnlyTaxable, net: salaryOnlyNet, possible: true, isExact: targetNet === salaryOnlyNet };
+  }
+
+  // Binary search for bonus amount
+  let lo = 1000;
+  let hi = 5000000; // 500万上限
+  let bestBonus = 0;
+  let bestNet = 0;
+  let bestTaxable = 0;
+
+  for (let iter = 0; iter < 50; iter++) {
+    const mid = Math.round((lo + hi) / 2);
+    const taxableIncome = Math.max(0, annualSalary + mid - totalDeductions);
+    const { optimalBonus } = findOptimalBonus(taxableIncome);
+    const salaryTaxable = Math.max(0, taxableIncome - optimalBonus);
+    const salaryTax = calcComprehensiveTax(salaryTaxable);
+    const bonusTax = calcBonusTax(optimalBonus);
+    const totalTax = salaryTax + bonusTax;
+    const netIncome = annualSalary + mid - totalTax;
+
+    if (Math.abs(netIncome - targetNet) <= 500) {
+      bestBonus = mid;
+      bestNet = netIncome;
+      bestTaxable = taxableIncome;
+      break;
+    }
+
+    if (netIncome < targetNet) {
+      lo = mid + 100;
+    } else {
+      hi = mid - 100;
+      bestBonus = mid;
+      bestNet = netIncome;
+      bestTaxable = taxableIncome;
+    }
+  }
+
+  if (bestBonus === 0 && bestNet === 0) {
+    bestBonus = lo;
+    const taxableIncome = Math.max(0, annualSalary + bestBonus - totalDeductions);
+    bestTaxable = taxableIncome;
+    const { optimalBonus } = findOptimalBonus(taxableIncome);
+    const salaryTaxable = Math.max(0, taxableIncome - optimalBonus);
+    bestNet = annualSalary + bestBonus - calcComprehensiveTax(salaryTaxable) - calcBonusTax(optimalBonus);
+  }
+
+  return { bonus: bestBonus, taxableIncome: bestTaxable, net: bestNet, possible: true };
+}
+
 function calculate() {
   const monthlySalary = parseFloat(document.getElementById('monthlySalary').value) || 0;
-  const totalBonus = parseFloat(document.getElementById('totalBonus').value) || 0;
   const extraDeductionYear = parseFloat(document.getElementById('extraDeductionYear').value) || 0;
   const otherDeduction = parseFloat(document.getElementById('otherDeduction').value) || 0;
   const d = getSocialInsuranceDeduction();
   autoCalcDeduction();
+
+  let totalBonus;
+  if (currentMode === 'reverse') {
+    const targetNet = parseFloat(document.getElementById('targetNetIncome').value) || 0;
+    if (targetNet <= 0 || monthlySalary <= 0) {
+      document.getElementById('alerts').innerHTML = '<div class="warning-box"><span class="warn-icon">⚠���</span>请输入税前月工资和目标全年税后到手金额。</div>';
+      document.getElementById('resultsArea').style.display = 'none';
+      document.getElementById('shareBar').style.display = 'none';
+      return;
+    }
+    const rev = reverseCalculate(monthlySalary, extraDeductionYear, otherDeduction, d, targetNet);
+    totalBonus = rev.bonus;
+
+    // Show reverse result
+    const rr = document.getElementById('reverseResult');
+    rr.classList.add('show');
+    document.getElementById('reverseBonusDisplay').textContent = fmt(totalBonus) + ' 元（税前奖金）';
+    document.getElementById('reverseDetail').textContent =
+      '税后实际到手约 ' + fmt(rev.net) + ' 元' + (Math.abs(rev.net - targetNet) > 500 ? '（与目标有少量偏差）' : '（精确匹配）');
+    document.getElementById('totalBonus').value = totalBonus;
+  } else {
+    totalBonus = parseFloat(document.getElementById('totalBonus').value) || 0;
+    document.getElementById('reverseResult').classList.remove('show');
+  }
 
   const annualSalary = monthlySalary * 12;
   const totalIncome = annualSalary + totalBonus;
@@ -562,12 +699,13 @@ function fmt(n) { return Number(n).toLocaleString('zh-CN'); }
 // ==================== Share & Export ====================
 function getParamKeys() {
   return ['monthlySalary','totalBonus','extraDeductionYear','socialBase','housingBase','otherDeduction',
-          'pensionRate','medicalRate','unemploymentRate','housingFundRate'];
+          'pensionRate','medicalRate','unemploymentRate','housingFundRate','mode'];
 }
 
 function buildShareURL() {
   const params = new URLSearchParams();
   getParamKeys().forEach(k => {
+    if (k === 'mode') { params.set(k, currentMode); return; }
     const v = document.getElementById(k);
     if (v && v.value) params.set(k, v.value);
   });
@@ -602,6 +740,11 @@ function loadFromURL() {
   const params = new URLSearchParams(window.location.search);
   let hasParams = false;
   getParamKeys().forEach(k => {
+    if (k === 'mode') {
+      const modeVal = params.get(k);
+      if (modeVal === 'reverse') { switchMode('reverse'); hasParams = true; }
+      return;
+    }
     const v = params.get(k);
     if (v !== null) {
       const el = document.getElementById(k);
