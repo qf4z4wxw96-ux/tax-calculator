@@ -13,9 +13,6 @@
     --primary: #2563eb;
     --primary-light: #eff6ff;
     --success: #059669;
-    --purple: #7c3aed;
-    --orange: #ea580c;
-    --teal: #0d9488;
     --border: #e5e7eb;
     --radius: 14px;
     --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
@@ -37,27 +34,28 @@
   .header .subtitle { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
   .header .badge { display: inline-block; margin-top: 8px; padding: 3px 12px; background: var(--primary-light); color: var(--primary); border-radius: 20px; font-size: 11px; font-weight: 500; }
 
-  .section-title { font-size: 13px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; margin: 20px 0 10px; padding-left: 4px; }
-
-  .tool-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
-  @media (min-width: 500px) { .tool-grid { grid-template-columns: 1fr 1fr; gap: 12px; } }
+  .tool-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 12px; }
+  @media (max-width: 500px) { .tool-grid { grid-template-columns: 1fr; } }
 
   .tool-card {
     background: var(--card);
     border-radius: var(--radius);
     box-shadow: var(--shadow);
-    padding: 18px 16px;
+    padding: 20px 16px;
     cursor: pointer;
     transition: all 0.2s;
     border: 1.5px solid transparent;
     text-decoration: none;
-    display: block;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
     color: inherit;
   }
-  .tool-card:active { transform: scale(0.98); border-color: var(--primary); }
-  .tool-card .tool-icon { font-size: 32px; margin-bottom: 10px; display: block; }
-  .tool-card .tool-name { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
-  .tool-card .tool-desc { font-size: 12px; color: var(--text-secondary); line-height: 1.5; }
+  .tool-card:active { transform: scale(0.97); border-color: var(--primary); }
+  .tool-card .tool-icon { font-size: 36px; margin-bottom: 10px; }
+  .tool-card .tool-name { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .tool-card .tool-desc { font-size: 11px; color: var(--text-secondary); line-height: 1.4; }
   .tool-card .tool-badge {
     display: inline-block;
     margin-top: 8px;
@@ -65,14 +63,11 @@
     border-radius: 10px;
     font-size: 10px;
     font-weight: 500;
+    background: #ecfdf5;
+    color: var(--success);
   }
-  .badge-active { background: #ecfdf5; color: var(--success); }
-  .badge-coming { background: #f3f4f6; color: #9ca3af; }
 
-  .tool-card.coming-soon { cursor: default; opacity: 0.65; }
-  .tool-card.coming-soon:active { transform: none; border-color: transparent; }
-
-  .footer { text-align: center; font-size: 11px; color: #9ca3af; margin-top: 32px; }
+  .footer { text-align: center; font-size: 11px; color: #9ca3af; margin-top: 40px; }
 </style>
 </head>
 <body>
@@ -82,65 +77,29 @@
     <div class="logo">🏢</div>
     <h1>人事工具仪表盘</h1>
     <div class="subtitle">上海大宗贸易 · HR 工具箱</div>
-    <div class="badge">持续更新中</div>
   </div>
 
-  <div class="section-title">💰 薪酬工具</div>
   <div class="tool-grid">
     <a class="tool-card" href="calculator.html">
       <span class="tool-icon">📊</span>
       <div class="tool-name">年度收入方案计算器</div>
-      <div class="tool-desc">正算税后到手 / 倒推奖金需求，自动优化月薪与年终奖分配，合法节税</div>
-      <span class="tool-badge badge-active">已上线</span>
+      <div class="tool-desc">正算税后到手 / 倒推奖金需求，自动优化月薪与年终奖分配</div>
+      <span class="tool-badge">已上线</span>
     </a>
-  </div>
 
-  <div class="section-title">📄 合同管理</div>
-  <div class="tool-grid">
     <a class="tool-card" href="https://eea52e60-5998-4de2-ab2d-e320c65b2868-5000.dev.coze.site/login" target="_blank" rel="noopener">
       <span class="tool-icon">📝</span>
-      <div class="tool-name">群贤人事合同管理系统</div>
+      <div class="tool-name">人事合同管理系统</div>
       <div class="tool-desc">员工花名册 · 合同到期提醒 · 合同自动生成</div>
-      <span class="tool-badge badge-active">已上线</span>
+      <span class="tool-badge">已上线</span>
     </a>
-  </div>
 
-  <div class="section-title">🎉 Offer 管理</div>
-  <div class="tool-grid">
     <a class="tool-card" href="https://offer-system-five.vercel.app/" target="_blank" rel="noopener">
       <span class="tool-icon">💌</span>
-      <div class="tool-name">群贤录用通知函</div>
+      <div class="tool-name">录用通知函</div>
       <div class="tool-desc">候选人管理 · 专业邀请函 · Offer 状态实时追踪</div>
-      <span class="tool-badge badge-active">已上线</span>
+      <span class="tool-badge">已上线</span>
     </a>
-  </div>
-
-  <div class="section-title">📋 即将上线</div>
-  <div class="tool-grid">
-    <div class="tool-card coming-soon">
-      <span class="tool-icon">📝</span>
-      <div class="tool-name">JD 生成器</div>
-      <div class="tool-desc">快速生成贸易业务、风控、单证等岗位标准 JD</div>
-      <span class="tool-badge badge-coming">开发中</span>
-    </div>
-    <div class="tool-card coming-soon">
-      <span class="tool-icon">📋</span>
-      <div class="tool-name">面试评估表</div>
-      <div class="tool-desc">结构化面试评分模板，自动汇总评估结果</div>
-      <span class="tool-badge badge-coming">开发中</span>
-    </div>
-    <div class="tool-card coming-soon">
-      <span class="tool-icon">👥</span>
-      <div class="tool-name">人才盘点表</div>
-      <div class="tool-desc">九宫格人才盘点，关键岗位继任计划管理</div>
-      <span class="tool-badge badge-coming">开发中</span>
-    </div>
-    <div class="tool-card coming-soon">
-      <span class="tool-icon">📈</span>
-      <div class="tool-name">HR 数据看板</div>
-      <div class="tool-desc">流失率、招聘漏斗、人效分析可视化</div>
-      <span class="tool-badge badge-coming">开发中</span>
-    </div>
   </div>
 
   <div class="footer">上海大宗贸易 · 人事工具仪表盘</div>
