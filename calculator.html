@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>年度收入方案计算器</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --card: #ffffff;
+    --text: #1a1a2e;
+    --text-secondary: #6b7280;
+    --primary: #2563eb;
+    --primary-light: #eff6ff;
+    --success: #059669;
+    --success-light: #ecfdf5;
+    --warning: #d97706;
+    --warning-light: #fffbeb;
+    --danger: #dc2626;
+    --danger-light: #fef2f2;
+    --purple: #7c3aed;
+    --border: #e5e7eb;
+    --radius: 12px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    min-height: 100vh;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .container { max-width: 720px; margin: 0 auto; padding: 12px 12px 60px; }
+
+  /* Header */
+  .header { text-align: center; padding: 20px 0 16px; }
+  .header h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+  .header .subtitle { font-size: 13px; color: var(--text-secondary); margin-top: 4px; padding: 0 4px; }
+  .header .badge { display: inline-block; margin-top: 6px; padding: 2px 10px; background: var(--primary-light); color: var(--primary); border-radius: 20px; font-size: 11px; font-weight: 500; }
+
+  /* Cards */
+  .card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; margin-bottom: 12px; }
+  .card-title { font-size: 15px; font-weight: 600; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+  .card-title .icon { font-size: 18px; }
+
+  /* Form */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (min-width: 600px) { .form-grid { grid-template-columns: repeat(3, 1fr); gap: 12px; } }
+  .form-group { display: flex; flex-direction: column; }
+  .form-group label { font-size: 12px; font-weight: 500; color: var(--text-secondary); margin-bottom: 4px; display: flex; align-items: center; gap: 2px; }
+  .form-group label .tip { font-size: 10px; color: #9ca3af; }
+  .form-group input { height: 40px; border: 1.5px solid var(--border); border-radius: 8px; padding: 0 10px; font-size: 14px; color: var(--text); background: #fafbfc; transition: all 0.2s; width: 100%; }
+  .form-group input:focus { outline: none; border-color: var(--primary); background: #fff; box-shadow: 0 0 0 3px rgba(37,99,235,0.08); }
+  .input-unit { position: relative; }
+  .input-unit input { padding-right: 52px; }
+  .input-unit .unit { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 12px; color: #9ca3af; pointer-events: none; white-space: nowrap; }
+
+  /* Button */
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+  .btn-primary { background: var(--primary); color: #fff; width: 100%; justify-content: center; padding: 12px; font-size: 15px; margin-top: 14px; }
+  .btn-primary:active { background: #1d4ed8; transform: scale(0.98); }
+
+  /* Results summary */
+  .result-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  @media (min-width: 500px) { .result-summary { grid-template-columns: repeat(4, 1fr); gap: 12px; } }
+  .summary-item { padding: 12px 8px; border-radius: var(--radius); background: #f9fafb; text-align: center; }
+  .summary-item .label { font-size: 11px; color: var(--text-secondary); margin-bottom: 2px; line-height: 1.3; }
+  .summary-item .value { font-size: 18px; font-weight: 700; letter-spacing: -0.5px; }
+  .summary-item .value.saving { color: var(--success); }
+  .summary-item .value.tax { color: var(--danger); }
+  .summary-item .value.net { color: var(--primary); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: var(--radius); border: 1px solid var(--border); }
+  table { width: 100%; min-width: 600px; border-collapse: collapse; font-size: 12px; }
+  table thead th { background: #f9fafb; padding: 10px 10px; text-align: left; font-weight: 600; color: var(--text-secondary); border-bottom: 2px solid var(--border); white-space: nowrap; font-size: 11px; }
+  table tbody td { padding: 10px 10px; border-bottom: 1px solid var(--border); }
+  table tbody tr:last-child td { border-bottom: none; }
+  table tbody tr:hover { background: #f9fafb; }
+  table tbody tr.best-row { background: var(--success-light); font-weight: 600; }
+  .badge-best { display: inline-block; padding: 1px 7px; background: var(--success); color: #fff; border-radius: 10px; font-size: 10px; font-weight: 500; white-space: nowrap; }
+
+  /* Presets */
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; align-items: center; }
+  .preset-btn { padding: 4px 10px; border: 1px solid var(--border); border-radius: 16px; background: #fff; font-size: 11px; color: var(--text-secondary); cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+  .preset-btn:active { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
+
+  /* Tax breakdown */
+  .tax-breakdown { display: flex; flex-direction: column; gap: 10px; }
+  @media (min-width: 600px) { .tax-breakdown { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; } }
+  .breakdown-card { padding: 12px; border-radius: 8px; border: 1px solid var(--border); }
+  .breakdown-card h4 { font-size: 13px; margin-bottom: 8px; color: var(--text-secondary); }
+  .breakdown-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 12px; }
+  .breakdown-row.total { border-top: 1px solid var(--border); margin-top: 5px; padding-top: 7px; font-weight: 700; }
+
+  /* Alerts */
+  .warning-box { padding: 10px 14px; border-radius: 8px; background: var(--warning-light); border: 1px solid #fcd34d; font-size: 12px; color: var(--warning); margin-bottom: 12px; display: flex; align-items: flex-start; gap: 6px; }
+  .warning-box .warn-icon { font-size: 16px; flex-shrink: 0; }
+  .info-box { padding: 10px 14px; border-radius: 8px; background: var(--primary-light); border: 1px solid #bfdbfe; font-size: 12px; color: var(--primary); margin-bottom: 12px; display: flex; align-items: flex-start; gap: 6px; }
+
+  /* Social config */
+  .social-config { margin-top: 12px; padding: 12px 14px; background: #f9fafb; border-radius: 8px; border: 1px solid var(--border); }
+  .social-config .config-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+  .ratio-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  @media (min-width: 400px) { .ratio-grid { grid-template-columns: repeat(4, 1fr); gap: 8px; } }
+  .deduction-result { margin-top: 8px; font-size: 11px; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .deduction-result strong { color: var(--primary); font-size: 13px; }
+
+  .footer { text-align: center; font-size: 11px; color: #9ca3af; margin-top: 24px; padding: 0 8px; }
+
+  /* Mode switch */
+  .mode-tabs { display: flex; background: #f3f4f6; border-radius: 8px; padding: 3px; margin-bottom: 16px; }
+  .mode-tab { flex: 1; padding: 8px 12px; border: none; background: transparent; border-radius: 6px; font-size: 13px; font-weight: 500; color: var(--text-secondary); cursor: pointer; transition: all 0.2s; }
+  .mode-tab.active { background: #fff; color: var(--text); font-weight: 600; box-shadow: var(--shadow); }
+  .mode-tab:active { transform: scale(0.97); }
+
+  .reverse-result { display: none; padding: 12px 14px; background: #f0fdf4; border-radius: 8px; border: 1px solid #bbf7d0; margin-top: 14px; }
+  .reverse-result.show { display: block; }
+  .reverse-result .rev-label { font-size: 12px; color: var(--text-secondary); }
+  .reverse-result .rev-value { font-size: 20px; font-weight: 700; color: var(--success); }
+  .reverse-result .rev-detail { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
+  .table-scroll-hint { display: block; font-size: 10px; color: #9ca3af; text-align: center; margin-top: 4px; }
+  @media (min-width: 640px) { .table-scroll-hint { display: none; } }
+
+  /* Share bar */
+  .share-bar { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .share-btn { display: inline-flex; align-items: center; gap: 5px; padding: 8px 14px; border: 1px solid var(--border); border-radius: 8px; background: #fff; font-size: 13px; font-weight: 500; color: var(--text); cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+  .share-btn:active { background: #f3f4f6; transform: scale(0.97); }
+  .share-btn.copy-btn { border-color: var(--primary); color: var(--primary); }
+  .share-btn.export-btn { border-color: var(--purple); color: var(--purple); }
+  .share-btn .btn-icon { font-size: 16px; }
+  .toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); background: #1f2937; color: #fff; padding: 10px 20px; border-radius: 20px; font-size: 13px; z-index: 999; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+
+  /* Export loading */
+  .export-overlay { position: fixed; inset: 0; background: rgba(255,255,255,0.9); z-index: 998; display: flex; align-items: center; justify-content: center; font-size: 15px; color: var(--text); }
+  .export-canvas-wrap { position: absolute; left: -9999px; top: 0; width: 720px; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <h1>📊 年度收入方案计算器</h1>
+    <div class="subtitle">利用年终奖单独计税政策，找到最优发薪方案</div>
+    <div class="badge">政策有效期至 2027年12月31日</div>
+  </div>
+
+  <!-- 输入区 -->
+  <div class="card">
+    <div class="card-title"><span class="icon">📋</span> 员工薪酬信息</div>
+
+    <!-- 模式切换 -->
+    <div class="mode-tabs">
+      <button class="mode-tab active" onclick="switchMode('forward')" id="tabForward">📐 正算：已知薪酬算到手</button>
+      <button class="mode-tab" onclick="switchMode('reverse')" id="tabReverse">🔄 倒算：目标到手反推薪酬</button>
+    </div>
+
+    <div class="form-grid">
+      <div class="form-group">
+        <label>税前月工资</label>
+        <div class="input-unit">
+          <input type="number" id="monthlySalary" value="35000" step="100" min="0" inputmode="numeric">
+          <span class="unit">元/月</span>
+        </div>
+      </div>
+      <!-- 正算模式：全年奖金总额 -->
+      <div class="form-group" id="bonusGroup">
+        <label>全年奖金总额</label>
+        <div class="input-unit">
+          <input type="number" id="totalBonus" value="1000000" step="1000" min="0" inputmode="numeric">
+          <span class="unit">元/年</span>
+        </div>
+      </div>
+      <!-- 倒算模式：目标到手 -->
+      <div class="form-group" id="targetGroup" style="display:none;">
+        <label>目标全年税后到手</label>
+        <div class="input-unit">
+          <input type="number" id="targetNetIncome" value="500000" step="1000" min="0" inputmode="numeric">
+          <span class="unit">元/年</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>专项附加扣除</label>
+        <div class="input-unit">
+          <input type="number" id="extraDeductionYear" value="0" step="100" min="0" inputmode="numeric">
+          <span class="unit">元/年</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>社保基数（月）</label>
+        <div class="input-unit">
+          <input type="number" id="socialBase" value="25000" step="100" min="0" onchange="autoCalcDeduction()" inputmode="numeric">
+          <span class="unit">元/月</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>公积金基数（月）</label>
+        <div class="input-unit">
+          <input type="number" id="housingBase" value="25000" step="100" min="0" onchange="autoCalcDeduction()" inputmode="numeric">
+          <span class="unit">元/月</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>其他年扣除</label>
+        <div class="input-unit">
+          <input type="number" id="otherDeduction" value="0" step="100" min="0" inputmode="numeric">
+          <span class="unit">元/年</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 社保公积金比例配置 -->
+    <div class="social-config">
+      <div class="config-title">🏥 社保公积金个人缴纳比例</div>
+      <div class="ratio-grid">
+        <div class="form-group">
+          <label>养老保险</label>
+          <div class="input-unit">
+            <input type="number" id="pensionRate" value="8" step="0.1" min="0" max="100" onchange="autoCalcDeduction()" inputmode="decimal">
+            <span class="unit">%</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>医疗保险</label>
+          <div class="input-unit">
+            <input type="number" id="medicalRate" value="2" step="0.1" min="0" max="100" onchange="autoCalcDeduction()" inputmode="decimal">
+            <span class="unit">%</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>失业保险</label>
+          <div class="input-unit">
+            <input type="number" id="unemploymentRate" value="0.5" step="0.1" min="0" max="100" onchange="autoCalcDeduction()" inputmode="decimal">
+            <span class="unit">%</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>住房公积金</label>
+          <div class="input-unit">
+            <input type="number" id="housingFundRate" value="7" step="0.5" min="0" max="25" onchange="autoCalcDeduction()" inputmode="decimal">
+            <span class="unit">%</span>
+          </div>
+        </div>
+      </div>
+      <div class="deduction-result">
+        <span>社保年扣除 <strong id="socialDisplay">31,500</strong></span>
+        <span>公积金年扣除 <strong id="housingDisplay">21,000</strong></span>
+      </div>
+    </div>
+
+    <div class="presets">
+      <span style="font-size:11px;color:var(--text-secondary);">快速：</span>
+      <button class="preset-btn" onclick="setPreset('junior')">初级12k</button>
+      <button class="preset-btn" onclick="setPreset('mid')">骨干25k</button>
+      <button class="preset-btn" onclick="setPreset('senior')">经理40k</button>
+      <button class="preset-btn" onclick="setPreset('director')">总监60k</button>
+      <button class="preset-btn" onclick="setPreset('executive')">高管90k</button>
+    </div>
+
+    <!-- 倒算结果提示 -->
+    <div class="reverse-result" id="reverseResult">
+      <div class="rev-label">🔄 倒算结果：要达到目标到手，需要发放</div>
+      <div class="rev-value" id="reverseBonusDisplay">—</div>
+      <div class="rev-detail" id="reverseDetail"></div>
+    </div>
+
+    <button class="btn btn-primary" onclick="calculate()">🔍 计算最优方案</button>
+  </div>
+
+  <!-- 提示区 -->
+  <div id="alerts"></div>
+
+  <!-- 分享按钮（计算结果后显示） -->
+  <div id="shareBar" class="share-bar" style="display:none;">
+    <button class="share-btn copy-btn" onclick="copyShareLink()"><span class="btn-icon">🔗</span> 复制分享链接</button>
+    <button class="share-btn export-btn" onclick="exportImage()"><span class="btn-icon">📸</span> 导出长图</button>
+  </div>
+
+  <!-- 结果区 -->
+  <div id="resultsArea" style="display:none;">
+
+    <!-- 概览 -->
+    <div class="card">
+      <div class="card-title"><span class="icon">💎</span> 最优方案概览</div>
+      <div class="result-summary" id="summaryGrid"></div>
+    </div>
+
+    <!-- 方案对比表 -->
+    <div class="card">
+      <div class="card-title"><span class="icon">📊</span> 方案明细表 <span class="table-scroll-hint" style="margin-left:auto;">← 左右滑动查看 →</span></div>
+      <div class="table-wrap" id="tabTable"></div>
+    </div>
+
+    <!-- 三方案个税明细 -->
+    <div class="card">
+      <div class="card-title"><span class="icon">🔬</span> 三方案个税明细对比</div>
+      <div class="tax-breakdown" id="taxBreakdown"></div>
+    </div>
+
+  </div>
+
+  </div>
+</div>
+
+<script>
+// ==================== Tax Rate Tables ====================
+const COMPREHENSIVE_BRACKETS = [
+  { limit: 36000,    rate: 0.03, ded: 0 },
+  { limit: 144000,   rate: 0.10, ded: 2520 },
+  { limit: 300000,   rate: 0.20, ded: 16920 },
+  { limit: 420000,   rate: 0.25, ded: 31920 },
+  { limit: 660000,   rate: 0.30, ded: 52920 },
+  { limit: 960000,   rate: 0.35, ded: 85920 },
+  { limit: Infinity, rate: 0.45, ded: 181920 },
+];
+
+const BONUS_BRACKETS = [
+  { limit: 3000,     rate: 0.03, ded: 0 },
+  { limit: 12000,    rate: 0.10, ded: 210 },
+  { limit: 25000,    rate: 0.20, ded: 1410 },
+  { limit: 35000,    rate: 0.25, ded: 2660 },
+  { limit: 55000,    rate: 0.30, ded: 4410 },
+  { limit: 80000,    rate: 0.35, ded: 7160 },
+  { limit: Infinity, rate: 0.45, ded: 15160 },
+];
+
+const SOCIAL_MIN = 7310;
+const SOCIAL_MAX = 36549;
+
+// ==================== Tax Functions ====================
+function calcComprehensiveTax(taxableIncome) {
+  if (taxableIncome <= 0) return 0;
+  for (const b of COMPREHENSIVE_BRACKETS) {
+    if (taxableIncome <= b.limit) return Math.round(taxableIncome * b.rate - b.ded);
+  }
+  return 0;
+}
+
+function calcBonusTax(bonusAmount) {
+  if (bonusAmount <= 0) return 0;
+  const monthly = bonusAmount / 12;
+  for (const b of BONUS_BRACKETS) {
+    if (monthly <= b.limit) return Math.round(bonusAmount * b.rate - b.ded);
+  }
+  return 0;
+}
+
+function getComprehensiveRate(taxableIncome) {
+  if (taxableIncome <= 0) return { rate: 0, ded: 0 };
+  for (const b of COMPREHENSIVE_BRACKETS) {
+    if (taxableIncome <= b.limit) return { rate: b.rate * 100, ded: b.ded };
+  }
+  return { rate: 45, ded: 181920 };
+}
+
+function getBonusRate(bonusAmount) {
+  if (bonusAmount <= 0) return { rate: 0, ded: 0 };
+  const monthly = bonusAmount / 12;
+  for (const b of BONUS_BRACKETS) {
+    if (monthly <= b.limit) return { rate: b.rate * 100, ded: b.ded };
+  }
+  return { rate: 45, ded: 15160 };
+}
+
+// ==================== Optimal Bonus Formula ====================
+function findOptimalBonus(X) {
+  let optimalBonus = 0, alternativeBonus = 0, solutionType = '单解';
+  if (X >= 1452500) {
+    optimalBonus = 660000; solutionType = '单解';
+  } else if (X >= 1277500) {
+    optimalBonus = 420000; alternativeBonus = 300000; solutionType = '双解';
+  } else if (X >= 672000) {
+    optimalBonus = 300000; alternativeBonus = 144000; solutionType = '双解';
+  } else if (X >= 203100) {
+    optimalBonus = 144000;
+    solutionType = X === 203100 ? '多解' : '单解';
+  } else if (X > 36000) {
+    optimalBonus = 36000;
+    solutionType = X < 72000 ? '区间解' : '单解';
+  } else {
+    optimalBonus = 0;
+    solutionType = X > 0 ? '区间解' : '单解';
+  }
+  return { optimalBonus, alternativeBonus, solutionType, X };
+}
+
+function getIntervalRange(X) {
+  let lower = 0, upper = 0;
+  if (X > 0 && X <= 36000) { lower = 0; upper = X; }
+  else if (X > 36000 && X < 72000) { lower = X - 36000; upper = 36000; }
+  else if (X > 203100 && X < 288000) { lower = X - 144000; upper = 144000; }
+  return { lower, upper };
+}
+
+// ==================== Social Insurance ====================
+function getSocialInsuranceDeduction() {
+  const socialBaseInput = parseFloat(document.getElementById('socialBase').value) || 0;
+  const housingBaseInput = parseFloat(document.getElementById('housingBase').value) || 0;
+  const socialBase = Math.min(Math.max(socialBaseInput, SOCIAL_MIN), SOCIAL_MAX);
+  const housingBase = Math.min(Math.max(housingBaseInput, SOCIAL_MIN), SOCIAL_MAX);
+  const pension = (parseFloat(document.getElementById('pensionRate').value) || 0) / 100;
+  const medical = (parseFloat(document.getElementById('medicalRate').value) || 0) / 100;
+  const unemployment = (parseFloat(document.getElementById('unemploymentRate').value) || 0) / 100;
+  const housingRate = (parseFloat(document.getElementById('housingFundRate').value) || 0) / 100;
+  const socialYear = Math.round(socialBase * (pension + medical + unemployment) * 12);
+  const housingYear = Math.round(housingBase * Math.min(housingRate, 0.12) * 12);
+  return { socialYear, housingYear, socialBase, housingBase };
+}
+
+function autoCalcDeduction() {
+  const d = getSocialInsuranceDeduction();
+  document.getElementById('socialDisplay').textContent = d.socialYear.toLocaleString('zh-CN');
+  document.getElementById('housingDisplay').textContent = d.housingYear.toLocaleString('zh-CN');
+}
+
+// ==================== Main ====================
+let currentMode = 'forward';
+
+function switchMode(mode) {
+  currentMode = mode;
+  document.getElementById('tabForward').classList.toggle('active', mode === 'forward');
+  document.getElementById('tabReverse').classList.toggle('active', mode === 'reverse');
+  document.getElementById('bonusGroup').style.display = mode === 'forward' ? 'flex' : 'none';
+  document.getElementById('targetGroup').style.display = mode === 'reverse' ? 'flex' : 'none';
+  document.getElementById('reverseResult').classList.toggle('show', false);
+  // Clear previous results
+  document.getElementById('resultsArea').style.display = 'none';
+  document.getElementById('shareBar').style.display = 'none';
+  document.getElementById('alerts').innerHTML = '';
+  if (mode === 'reverse') {
+    document.getElementById('targetNetIncome').focus();
+  }
+}
+
+// Reverse: given target net income, find required bonus via binary search
+function reverseCalculate(monthlySalary, extraDeductionYear, otherDeduction, d, targetNet) {
+  const annualSalary = monthlySalary * 12;
+  const totalDeductions = 60000 + d.socialYear + d.housingYear + extraDeductionYear + otherDeduction;
+
+  // Net income from salary-only (no bonus)
+  const salaryOnlyTaxable = Math.max(0, annualSalary - totalDeductions);
+  const salaryOnlyTax = calcComprehensiveTax(salaryOnlyTaxable);
+  const salaryOnlyNet = annualSalary - salaryOnlyTax;
+
+  // Also account for social insurance deducted from salary
+  const socialDeductionsTotal = d.socialYear + d.housingYear;
+
+  if (targetNet <= salaryOnlyNet) {
+    return { bonus: 0, taxableIncome: salaryOnlyTaxable, net: salaryOnlyNet, possible: true, isExact: targetNet === salaryOnlyNet };
+  }
+
+  // Binary search for bonus amount
+  let lo = 1000;
+  let hi = 5000000; // 500万上限
+  let bestBonus = 0;
+  let bestNet = 0;
+  let bestTaxable = 0;
+
+  for (let iter = 0; iter < 50; iter++) {
+    const mid = Math.round((lo + hi) / 2);
+    const taxableIncome = Math.max(0, annualSalary + mid - totalDeductions);
+    const { optimalBonus } = findOptimalBonus(taxableIncome);
+    const salaryTaxable = Math.max(0, taxableIncome - optimalBonus);
+    const salaryTax = calcComprehensiveTax(salaryTaxable);
+    const bonusTax = calcBonusTax(optimalBonus);
+    const totalTax = salaryTax + bonusTax;
+    const netIncome = annualSalary + mid - totalTax;
+
+    if (Math.abs(netIncome - targetNet) <= 500) {
+      bestBonus = mid;
+      bestNet = netIncome;
+      bestTaxable = taxableIncome;
+      break;
+    }
+
+    if (netIncome < targetNet) {
+      lo = mid + 100;
+    } else {
+      hi = mid - 100;
+      bestBonus = mid;
+      bestNet = netIncome;
+      bestTaxable = taxableIncome;
+    }
+  }
+
+  if (bestBonus === 0 && bestNet === 0) {
+    bestBonus = lo;
+    const taxableIncome = Math.max(0, annualSalary + bestBonus - totalDeductions);
+    bestTaxable = taxableIncome;
+    const { optimalBonus } = findOptimalBonus(taxableIncome);
+    const salaryTaxable = Math.max(0, taxableIncome - optimalBonus);
+    bestNet = annualSalary + bestBonus - calcComprehensiveTax(salaryTaxable) - calcBonusTax(optimalBonus);
+  }
+
+  return { bonus: bestBonus, taxableIncome: bestTaxable, net: bestNet, possible: true };
+}
+
+function calculate() {
+  const monthlySalary = parseFloat(document.getElementById('monthlySalary').value) || 0;
+  const extraDeductionYear = parseFloat(document.getElementById('extraDeductionYear').value) || 0;
+  const otherDeduction = parseFloat(document.getElementById('otherDeduction').value) || 0;
+  const d = getSocialInsuranceDeduction();
+  autoCalcDeduction();
+
+  let totalBonus;
+  if (currentMode === 'reverse') {
+    const targetNet = parseFloat(document.getElementById('targetNetIncome').value) || 0;
+    if (targetNet <= 0 || monthlySalary <= 0) {
+      document.getElementById('alerts').innerHTML = '<div class="warning-box"><span class="warn-icon">⚠���</span>请输入税前月工资和目标全年税后到手金额。</div>';
+      document.getElementById('resultsArea').style.display = 'none';
+      document.getElementById('shareBar').style.display = 'none';
+      return;
+    }
+    const rev = reverseCalculate(monthlySalary, extraDeductionYear, otherDeduction, d, targetNet);
+    totalBonus = rev.bonus;
+
+    // Show reverse result
+    const rr = document.getElementById('reverseResult');
+    rr.classList.add('show');
+    document.getElementById('reverseBonusDisplay').textContent = fmt(totalBonus) + ' 元（税前奖金）';
+    document.getElementById('reverseDetail').textContent =
+      '税后实际到手约 ' + fmt(rev.net) + ' 元' + (Math.abs(rev.net - targetNet) > 500 ? '（与目标有少量偏差）' : '（精确匹配）');
+    document.getElementById('totalBonus').value = totalBonus;
+  } else {
+    totalBonus = parseFloat(document.getElementById('totalBonus').value) || 0;
+    document.getElementById('reverseResult').classList.remove('show');
+  }
+
+  const annualSalary = monthlySalary * 12;
+  const totalIncome = annualSalary + totalBonus;
+  const totalDeductions = 60000 + d.socialYear + d.housingYear + extraDeductionYear + otherDeduction;
+  const taxableIncome = Math.max(0, totalIncome - totalDeductions);
+  const alertsEl = document.getElementById('alerts');
+
+  if (taxableIncome <= 0) {
+    alertsEl.innerHTML = '<div class="warning-box"><span class="warn-icon">⚠️</span>应税收入为 0 或负数，无需缴纳个税。</div>';
+    document.getElementById('resultsArea').style.display = 'none';
+    document.getElementById('shareBar').style.display = 'none';
+    return;
+  }
+
+  const { optimalBonus, alternativeBonus, solutionType, X } = findOptimalBonus(taxableIncome);
+  const interval = getIntervalRange(taxableIncome);
+
+  // Plan 1: actual bonus separate
+  const p1Bonus = totalBonus;
+  const p1SalaryTaxable = Math.max(0, taxableIncome - p1Bonus);
+  const p1SalaryTax = calcComprehensiveTax(p1SalaryTaxable);
+  const p1BonusTax = calcBonusTax(p1Bonus);
+  const p1TotalTax = p1SalaryTax + p1BonusTax;
+
+  // Plan 2: all merged
+  const p2SalaryTaxable = taxableIncome;
+  const p2SalaryTax = calcComprehensiveTax(p2SalaryTaxable);
+  const p2TotalTax = p2SalaryTax;
+
+  // Plan 3: optimal
+  const p3Bonus = optimalBonus;
+  const p3SalaryTaxable = Math.max(0, taxableIncome - p3Bonus);
+  const p3SalaryTax = calcComprehensiveTax(p3SalaryTaxable);
+  const p3BonusTax = calcBonusTax(p3Bonus);
+  const p3TotalTax = p3SalaryTax + p3BonusTax;
+  const p3MergedBonus = totalBonus - p3Bonus;
+
+  const savingVsHigher = Math.max(p1TotalTax, p2TotalTax) - p3TotalTax;
+
+  // Alerts
+  let alertsHTML = '';
+  if (solutionType === '双解') {
+    const altTotalTax = calcComprehensiveTax(Math.max(0, taxableIncome - alternativeBonus)) + calcBonusTax(alternativeBonus);
+    alertsHTML += `<div class="info-box"><span class="warn-icon">ℹ️</span>双解：最优年终奖 ${fmt(optimalBonus)} 或 ${fmt(alternativeBonus)}（个税 ${fmt(Math.min(p3TotalTax, altTotalTax))}），税负相同或接近。</div>`;
+  } else if (solutionType === '多解') {
+    alertsHTML += `<div class="info-box"><span class="warn-icon">ℹ️</span>多解：可选 36,000 或 [59,100, 144,000] 区间内任意值。</div>`;
+  } else if (solutionType === '区间解') {
+    alertsHTML += `<div class="info-box"><span class="warn-icon">ℹ️</span>区间解：年终奖在 [${fmt(interval.lower)}, ${fmt(interval.upper)}] 内均为最优。</div>`;
+  }
+
+  const cp = checkCriticalPoint(p3Bonus);
+  if (cp) alertsHTML += `<div class="warning-box"><span class="warn-icon">⚠️</span>${cp}</div>`;
+  if (totalBonus < optimalBonus && solutionType !== '区间解') {
+    alertsHTML += `<div class="warning-box"><span class="warn-icon">⚠️</span>当前年终奖 ${fmt(totalBonus)} 低于最优水平 ${fmt(optimalBonus)}，建议加大年终奖发放。</div>`;
+  }
+  alertsEl.innerHTML = alertsHTML;
+  document.getElementById('resultsArea').style.display = 'block';
+  document.getElementById('shareBar').style.display = 'flex';
+
+  // Summary
+  const netAfterTax = totalIncome - p3TotalTax;
+  const effectiveRate = totalIncome > 0 ? (p3TotalTax / totalIncome * 100).toFixed(2) : '0.00';
+  document.getElementById('summaryGrid').innerHTML = `
+    <div class="summary-item"><div class="label">全年总收入</div><div class="value net">${fmt(totalIncome)}</div></div>
+    <div class="summary-item"><div class="label">最优个税</div><div class="value tax">${fmt(p3TotalTax)}</div><div class="label">税率 ${effectiveRate}%</div></div>
+    <div class="summary-item"><div class="label">最优年终奖</div><div class="value" style="color:var(--purple);">${fmt(p3Bonus)}</div><div class="label">${solutionType}</div></div>
+    <div class="summary-item"><div class="label">最大节税</div><div class="value saving">${fmt(Math.max(0, savingVsHigher))}</div><div class="label">到手 ${fmt(netAfterTax)}</div></div>
+  `;
+
+  // Table
+  const plans = [
+    { name: '方案一：实发单独计税', tag: '', bonus: p1Bonus, merged: 0, st: p1SalaryTaxable, stax: p1SalaryTax, btax: p1BonusTax, total: p1TotalTax },
+    { name: '方案二：全部并入综合', tag: '', bonus: 0, merged: totalBonus, st: p2SalaryTaxable, stax: p2SalaryTax, btax: 0, total: p2TotalTax },
+    { name: '方案三：最优配置 ⭐', tag: 'best', bonus: p3Bonus, merged: p3MergedBonus, st: p3SalaryTaxable, stax: p3SalaryTax, btax: p3BonusTax, total: p3TotalTax },
+  ];
+  const minTax = Math.min(p1TotalTax, p2TotalTax, p3TotalTax);
+
+  let tableHTML = '<table><thead><tr><th>方案</th><th>计税综合所得</th><th>计税年终奖</th><th>并入工资</th><th>综合个税</th><th>年终奖个税</th><th>合计个税</th><th>税后收入</th><th>节税</th></tr></thead><tbody>';
+  plans.forEach(p => {
+    const isBest = p.tag === 'best';
+    const saving = p.total - minTax;
+    const savingText = isBest ? '<span class="badge-best">最优</span>' : (saving > 0 ? `+${fmt(saving)}` : '—');
+    tableHTML += `<tr class="${isBest ? 'best-row' : ''}"><td>${p.name}</td><td>${fmt(p.st)}</td><td>${fmt(p.bonus)}</td><td>${fmt(p.merged)}</td><td>${fmt(p.stax)}</td><td>${fmt(p.btax)}</td><td><strong>${fmt(p.total)}</strong></td><td>${fmt(totalIncome - p.total)}</td><td>${savingText}</td></tr>`;
+  });
+  tableHTML += '</tbody></table>';
+  document.getElementById('tabTable').innerHTML = tableHTML;
+
+  // Tax breakdown
+  const p1R = getComprehensiveRate(p1SalaryTaxable), p1BR = getBonusRate(p1Bonus);
+  const p2R = getComprehensiveRate(p2SalaryTaxable);
+  const p3R = getComprehensiveRate(p3SalaryTaxable), p3BR = getBonusRate(p3Bonus);
+
+  document.getElementById('taxBreakdown').innerHTML = `
+    <div class="breakdown-card">
+      <h4>📌 方案一：实发单独计税</h4>
+      <div class="breakdown-row"><span>综合所得计税</span><span>${fmt(p1SalaryTaxable)}</span></div>
+      <div class="breakdown-row"><span>适用税率</span><span>${p1R.rate}%</span></div>
+      <div class="breakdown-row"><span>综合所得个税</span><span>${fmt(p1SalaryTax)}</span></div>
+      <div class="breakdown-row" style="margin-top:4px;"><span>年终奖</span><span>${fmt(p1Bonus)}（月均 ${fmt(Math.round(p1Bonus/12))}）</span></div>
+      <div class="breakdown-row"><span>年终奖税率</span><span>${p1BR.rate}%</span></div>
+      <div class="breakdown-row"><span>年终奖个税</span><span>${fmt(p1BonusTax)}</span></div>
+      <div class="breakdown-row total"><span>个税合计</span><span style="color:var(--danger);">${fmt(p1TotalTax)}</span></div>
+    </div>
+    <div class="breakdown-card">
+      <h4>📌 方案二：全部并入综合</h4>
+      <div class="breakdown-row"><span>综合所得计税</span><span>${fmt(p2SalaryTaxable)}</span></div>
+      <div class="breakdown-row"><span>适用税率</span><span>${p2R.rate}%</span></div>
+      <div class="breakdown-row"><span>速算扣除数</span><span>${fmt(p2R.ded)}</span></div>
+      <div class="breakdown-row total"><span>个税合计</span><span style="color:var(--danger);">${fmt(p2TotalTax)}</span></div>
+    </div>
+    <div class="breakdown-card" style="border-color:#059669;background:#f0fdf4;">
+      <h4>⭐ 方案三：最优配置</h4>
+      <div class="breakdown-row"><span>综合所得计税</span><span>${fmt(p3SalaryTaxable)}</span></div>
+      <div class="breakdown-row"><span>适用税率</span><span>${p3R.rate}%</span></div>
+      <div class="breakdown-row"><span>综合所得个税</span><span>${fmt(p3SalaryTax)}</span></div>
+      <div class="breakdown-row" style="margin-top:4px;"><span>最优年终奖</span><span>${fmt(p3Bonus)}（月均 ${fmt(Math.round(p3Bonus/12))}）</span></div>
+      <div class="breakdown-row"><span>年终奖税率</span><span>${p3BR.rate}%</span></div>
+      <div class="breakdown-row"><span>年终奖个税</span><span>${fmt(p3BonusTax)}</span></div>
+      <div class="breakdown-row" style="color:var(--text-secondary);font-size:11px;"><span>并入工资</span><span>${fmt(p3MergedBonus)}</span></div>
+      <div class="breakdown-row total"><span>个税合计</span><span style="color:var(--success);font-size:15px;">${fmt(p3TotalTax)}</span></div>
+    </div>
+  `;
+
+  document.getElementById('resultsArea').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ==================== Critical Point ====================
+function checkCriticalPoint(bonus) {
+  const pts = [
+    { amount: 36000, trap: '36,000→36,001', extra: 2310 },
+    { amount: 144000, trap: '144,000→144,001', extra: 13200 },
+    { amount: 300000, trap: '300,000→300,001', extra: 13750 },
+    { amount: 420000, trap: '420,000→420,001', extra: 19250 },
+    { amount: 660000, trap: '660,000→660,001', extra: 30250 },
+  ];
+  for (const p of pts) {
+    if (bonus > p.amount && bonus <= p.amount + 5000) {
+      return `最优年终奖接近临界点 ${p.trap}，多发1元可能多交约 ${fmt(p.extra)} 元个税。建议控制在 ${fmt(p.amount)} 以内，超出部分走月度工资。`;
+    }
+  }
+  return null;
+}
+
+// ==================== Presets ====================
+function setPreset(type) {
+  const presets = {
+    junior:   { monthlySalary: 12000, totalBonus: 30000,  extraDeductionYear: 18000, socialBase: 12000, housingBase: 12000 },
+    mid:      { monthlySalary: 25000, totalBonus: 150000, extraDeductionYear: 24000, socialBase: 25000, housingBase: 25000 },
+    senior:   { monthlySalary: 40000, totalBonus: 250000, extraDeductionYear: 36000, socialBase: 36549, housingBase: 36549 },
+    director: { monthlySalary: 60000, totalBonus: 400000, extraDeductionYear: 36000, socialBase: 36549, housingBase: 36549 },
+    executive:{ monthlySalary: 90000, totalBonus: 600000, extraDeductionYear: 36000, socialBase: 36549, housingBase: 36549 },
+  };
+  const p = presets[type];
+  if (!p) return;
+  document.getElementById('monthlySalary').value = p.monthlySalary;
+  document.getElementById('totalBonus').value = p.totalBonus;
+  document.getElementById('extraDeductionYear').value = p.extraDeductionYear;
+  document.getElementById('socialBase').value = p.socialBase;
+  document.getElementById('housingBase').value = p.housingBase;
+  document.getElementById('otherDeduction').value = 0;
+  autoCalcDeduction();
+  calculate();
+}
+
+// ==================== Helpers ====================
+function fmt(n) { return Number(n).toLocaleString('zh-CN'); }
+
+// ==================== Share & Export ====================
+function getParamKeys() {
+  return ['monthlySalary','totalBonus','extraDeductionYear','socialBase','housingBase','otherDeduction',
+          'pensionRate','medicalRate','unemploymentRate','housingFundRate','mode'];
+}
+
+function buildShareURL() {
+  const params = new URLSearchParams();
+  getParamKeys().forEach(k => {
+    if (k === 'mode') { params.set(k, currentMode); return; }
+    const v = document.getElementById(k);
+    if (v && v.value) params.set(k, v.value);
+  });
+  const url = new URL(window.location.href);
+  url.search = params.toString();
+  url.hash = '';
+  return url.toString();
+}
+
+function copyShareLink() {
+  const url = buildShareURL();
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(url).then(() => showToast('✅ 链接已复制，可发送给同事'));
+  } else {
+    // Fallback: show URL for manual copy
+    const ta = document.createElement('textarea');
+    ta.value = url; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); showToast('✅ 链接已复制'); } catch(e) { showToast('📋 请手动复制：' + url); }
+    document.body.removeChild(ta);
+  }
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function loadFromURL() {
+  const params = new URLSearchParams(window.location.search);
+  let hasParams = false;
+  getParamKeys().forEach(k => {
+    if (k === 'mode') {
+      const modeVal = params.get(k);
+      if (modeVal === 'reverse') { switchMode('reverse'); hasParams = true; }
+      return;
+    }
+    const v = params.get(k);
+    if (v !== null) {
+      const el = document.getElementById(k);
+      if (el) { el.value = v; hasParams = true; }
+    }
+  });
+  return hasParams;
+}
+
+async function exportImage() {
+  const overlay = document.getElementById('exportOverlay');
+  overlay.style.display = 'flex';
+
+  // Load html2canvas if not loaded
+  if (typeof html2canvas === 'undefined') {
+    await new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+      s.onload = resolve; s.onerror = reject;
+      document.head.appendChild(s);
+    });
+  }
+
+  const resultsEl = document.getElementById('resultsArea');
+  // Clone to avoid layout disruption
+  const clone = resultsEl.cloneNode(true);
+  clone.style.display = 'block';
+  clone.style.position = 'absolute';
+  clone.style.left = '-9999px';
+  clone.style.top = '0';
+  clone.style.width = '720px';
+  clone.style.padding = '0';
+  // Remove share bar from clone
+  const shareBar = clone.querySelector('.share-bar');
+  if (shareBar) shareBar.remove();
+  // Expand tables for full capture
+  clone.querySelectorAll('.table-wrap').forEach(tw => { tw.style.overflowX = 'visible'; });
+  clone.querySelectorAll('table').forEach(t => { t.style.minWidth = 'auto'; });
+  document.body.appendChild(clone);
+
+  try {
+    const canvas = await html2canvas(clone, {
+      backgroundColor: '#f5f6f8',
+      scale: 2,
+      useCORS: true,
+      logging: false,
+    });
+    const link = document.createElement('a');
+    link.download = '年度收入方案_' + new Date().toISOString().slice(0,10) + '.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+    showToast('✅ 长图已下载');
+  } catch(e) {
+    showToast('❌ 导出失败，请重试');
+  } finally {
+    document.body.removeChild(clone);
+    overlay.style.display = 'none';
+  }
+}
+
+// ==================== Init ====================
+window.addEventListener('DOMContentLoaded', () => {
+  autoCalcDeduction();
+  const loaded = loadFromURL();
+  calculate();
+  if (loaded) {
+    // If loaded from share link, scroll to results
+    setTimeout(() => {
+      document.getElementById('resultsArea').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 300);
+  }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.target.blur(); calculate(); }
+});
+</script>
+  <div class="toast" id="toast"></div>
+  <div class="export-overlay" id="exportOverlay" style="display:none;">📸 正在生成图片...</div>
+</body>
+</html>
